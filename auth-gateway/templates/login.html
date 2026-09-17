@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPilot Command Center</title>
+    <style>
+        :root {
+            /* Layered Cool-Light Surfaces */
+            --bg-canvas: #e0f2fe;        /* Icy blue page background */
+            --bg-workspace: #cffafe;     /* Blue-tinted workspace */
+            --bg-panel: #f0f9ff;         /* Pale cyan/blue panels */
+            --bg-auth: #ffffff;          /* White authentication surface */
+
+            --border-soft: #93c5fd;      /* Soft blue borders */
+            --border-hard: #60a5fa;      /* Distinct cyan/blue for active/focus */
+
+            /* Medium Cool Blue-Gray Text */
+            --text-primary: #17375e;
+            --text-secondary: #395b85;
+            --text-tertiary: #5f80aa;
+
+            /* Accents & Restrained States */
+            --accent-cyan: #0284c7;
+            --accent-hover: #0369a1;
+            --accent-glow: rgba(2, 132, 199, 0.15);
+
+            --state-mint: #0d9488;
+            --state-coral: #e11d48;
+            --error-bg: #ffe4e6;
+
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* --- GRID LAYOUT --- */
+        .console-grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            grid-template-rows: 40px 1fr 32px;
+            width: 100vw;
+            min-height: 100vh;
+            gap: 1px;
+            background: var(--border-soft); /* Gaps form the soft borders */
+        }
+
+        .header, .footer {
+            grid-column: 1 / -1;
+            background: var(--bg-panel);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .header-accent { color: var(--accent-cyan); font-weight: 700; }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            background: var(--border-soft);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            grid-template-rows: 1fr 180px;
+            gap: 1px;
+            background: var(--border-soft);
+        }
+
+        /* --- PANELS --- */
+        .panel {
+            background: var(--bg-panel);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .panel.fill { flex: 1; }
+
+        .panel-header {
+            background: var(--bg-canvas);
+            border-bottom: 1px solid var(--border-soft);
+            padding: 0.6rem 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .panel-body {
+            padding: 1.5rem;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .brand-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+            line-height: 1.1;
+            margin-bottom: 0.25rem;
+        }
+        .brand-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+        }
+
+        /* Data lists */
+        .data-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+        }
+        .data-label { color: var(--text-tertiary); }
+        .data-val { color: var(--text-primary); font-weight: 600; }
+        .val-good { color: var(--state-mint); }
+
+        /* Log entries */
+        .log-stream {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .log-line::before {
+            content: '>';
+            margin-right: 0.5rem;
+            color: var(--accent-cyan);
+        }
+
+        /* --- AUTHENTICATION AREA --- */
+        .auth-area {
+            grid-column: 1 / 2;
+            grid-row: 1 / 2;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 2rem;
+        }
+
+        /* Blueprint micro-grid overlay for auth area */
+        .auth-area::before {
+            display: none;
+        }
+
+        .auth-module {
+            background: var(--bg-auth);
+            border: 1px solid var(--border-soft);
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 10px 30px -5px rgba(23, 55, 94, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-body {
+            padding: 2.5rem;
+        }
+        .auth-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+        .auth-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .input-wrapper { position: relative; }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-soft);
+            background: var(--bg-auth);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+            border-radius: 2px;
+        }
+        input:focus {
+            border-color: var(--border-hard);
+            outline: none;
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .pwd-toggle {
+            position: absolute;
+            right: 0.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-soft);
+            border-radius: 2px;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            padding: 0.25rem 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+        }
+        .pwd-toggle:hover {
+            background: var(--border-soft);
+            color: var(--text-primary);
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 1rem;
+            background: var(--accent-cyan);
+            color: #ffffff;
+            border: none;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 52px;
+            margin-top: 2.5rem;
+        }
+        button[type="submit"]:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+        button[type="submit"]:active {
+            transform: scale(0.98);
+        }
+        .btn-text { transition: opacity 0.2s ease; }
+        button[type="submit"].loading .btn-text { opacity: 0; }
+        button[type="submit"]::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border: 2px solid transparent;
+            border-top-color: #ffffff;
+            border-right-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        button[type="submit"].loading::after { opacity: 1; }
+
+        .error-msg {
+            color: var(--state-coral);
+            background: var(--error-bg);
+            border-left: 3px solid var(--state-coral);
+            padding: 0.75rem 1rem;
+            font-size: 0.8rem;
+            font-family: var(--font-mono);
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: {% if error %}block{% else %}none{% endif %};
+            animation: pulseError 0.3s ease;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes pulseError {
+            0% { opacity: 0; transform: translateX(-4px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Side Data & Logs */
+        .side-data {
+            grid-column: 2 / 3;
+            grid-row: 1 / 2;
+        }
+        .bottom-logs {
+            grid-column: 1 / 3;
+            grid-row: 2 / 3;
+        }
+        .policy-text {
+            font-size: 0.8rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .console-grid {
+                display: flex;
+                flex-direction: column;
+                min-height: 100vh;
+                height: auto;
+            }
+            .main-content {
+                display: flex;
+                flex-direction: column;
+            }
+            .sidebar, .side-data, .bottom-logs {
+                display: none; /* Hide complex panels on mobile to focus on auth */
+            }
+            .auth-area {
+                padding: 1rem;
+                min-height: calc(100vh - 80px); /* header + footer */
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .auth-module { animation: none; transform: none; opacity: 1; }
+            button[type="submit"]::after { animation: none; border: 2px solid #fff; }
+            .error-msg { animation: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="console-grid">
+        <header class="header">
+            <div class="header-accent">JOBPILOT // AUTH_GATEWAY</div>
+            <div>SERVER: REGION-US-EAST // LATENCY: 14ms</div>
+        </header>
+
+        <aside class="sidebar">
+            <div class="panel">
+                <div class="panel-body">
+                    <div class="brand-title">JobPilot</div>
+                    <div class="brand-subtitle">Control Plane Identity</div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">System Metrics</div>
+                <div class="panel-body">
+                    <div class="data-list">
+                        <div class="data-row"><span class="data-label">UPTIME</span><span class="data-val">99.99%</span></div>
+                        <div class="data-row"><span class="data-label">LINK STATE</span><span class="data-val val-good">ENCRYPTED</span></div>
+                        <div class="data-row"><span class="data-label">API HEALTH</span><span class="data-val val-good">OPTIMAL</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel fill">
+                <div class="panel-header">Active Protocols</div>
+                <div class="panel-body">
+                    <div class="data-list">
+                        <div class="data-row"><span class="data-label">TLS</span><span class="data-val">v1.3</span></div>
+                        <div class="data-row"><span class="data-label">CIPHER</span><span class="data-val">AES_256_GCM</span></div>
+                        <div class="data-row"><span class="data-label">HANDSHAKE</span><span class="data-val val-good">VERIFIED</span></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="auth-area">
+                <div class="auth-module">
+                    <div class="panel-header">Authentication Interface</div>
+                    <div class="auth-body">
+                        <h2 class="auth-title">Initialize Session</h2>
+                        <p class="auth-desc">Enter your operator credentials to establish a secure link.</p>
+
+                        <div class="error-msg" id="errorMsg" role="alert" aria-live="assertive">{{ error }}</div>
+
+                        <form method="POST" action="/login" id="loginForm">
+                            <input type="hidden" name="rd" value="{{ rd }}">
+
+                            <div class="form-group">
+                                <label for="username">Operator ID</label>
+                                <div class="input-wrapper">
+                                    <input type="text" id="username" name="username" required
+                                           autocomplete="username" spellcheck="false" autofocus>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="password">Access Token</label>
+                                <div class="input-wrapper">
+                                    <input type="password" id="password" name="password" required
+                                           autocomplete="current-password">
+                                    <button type="button" class="pwd-toggle" id="pwdToggle" aria-label="Toggle password visibility">SHOW</button>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="submitBtn">
+                                <span class="btn-text">Authenticate</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel side-data">
+                <div class="panel-header">Security Policy</div>
+                <div class="panel-body">
+                    <p class="policy-text">Access is restricted to authorized operators. All authentication attempts are logged, audited, and strictly monitored. Sessions expire after 24 hours of inactivity.</p>
+                </div>
+            </div>
+
+            <div class="panel bottom-logs">
+                <div class="panel-header">Event Stream (Local)</div>
+                <div class="panel-body">
+                    <div class="log-stream" id="logStream">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div>V2.4.0-STABLE</div>
+            <div>SESSION_MGR_V1</div>
+        </footer>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // Logs population
+        const logStream = document.getElementById('logStream');
+        if (logStream) {
+            const now = new Date();
+            const time = now.toTimeString().split(' ')[0];
+            logStream.innerHTML = `
+                <div class="log-line">${time} - Initializing secure gateway interface...</div>
+                <div class="log-line">${time} - Handshake complete. Connection established.</div>
+                <div class="log-line">${time} - Awaiting operator credentials for authentication.</div>
+            `;
+        }
+
+        // Password Toggle
+        const pwdInput = document.getElementById('password');
+        const pwdToggle = document.getElementById('pwdToggle');
+
+        pwdToggle.addEventListener('click', () => {
+            const isPassword = pwdInput.type === 'password';
+            pwdInput.type = isPassword ? 'text' : 'password';
+            pwdToggle.textContent = isPassword ? 'HIDE' : 'SHOW';
+        });
+
+        // Form intercept
+        const form = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorMsg = document.getElementById('errorMsg');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (submitBtn.classList.contains('loading')) return;
+
+            submitBtn.classList.add('loading');
+            errorMsg.style.display = 'none';
+            errorMsg.style.animation = 'none';
+
+            if (logStream) {
+                const time = new Date().toTimeString().split(' ')[0];
+                logStream.innerHTML += `<div class="log-line">${time} - Transmitting authentication payload...</div>`;
+            }
+
+            try {
+                const resp = await fetch('/login', {
+                    method: 'POST',
+                    body: new URLSearchParams(new FormData(form)),
+                    headers: { 'Accept': 'application/json' },
+                    redirect: 'manual'
+                });
+
+                if (resp.ok) {
+                    if (logStream) {
+                        const time = new Date().toTimeString().split(' ')[0];
+                        logStream.innerHTML += `<div class="log-line" style="color:var(--state-mint)">${time} - Authentication successful. Generating session token...</div>`;
+                    }
+                    let data = {};
+                    try { data = await resp.json(); } catch (_) {}
+                    window.location.href = data.redirect || '/';
+                } else {
+                    let errText = 'Invalid credentials.';
+                    try {
+                        const ct = resp.headers.get('content-type') || '';
+                        if (ct.includes('json')) {
+                            const d = await resp.json();
+                            errText = d.error || d.detail || errText;
+                        } else {
+                            const html = await resp.text();
+                            const m = html.match(/class="error-msg"[^>]*>\s*([^<]+)\s*</);
+                            if (m && m[1].trim()) errText = m[1].trim();
+                        }
+                    } catch (_) {}
+
+                    if (logStream) {
+                        const time = new Date().toTimeString().split(' ')[0];
+                        logStream.innerHTML += `<div class="log-line" style="color:var(--state-coral)">${time} - ERROR: ${errText}</div>`;
+                    }
+
+                    errorMsg.textContent = errText;
+                    errorMsg.style.display = 'block';
+                    void errorMsg.offsetWidth;
+                    errorMsg.style.animation = 'pulseError 0.3s ease';
+                }
+            } catch (err) {
+                errorMsg.textContent = 'Network error. Please retry.';
+                errorMsg.style.display = 'block';
+            } finally {
+                if (errorMsg.style.display === 'block') {
+                    submitBtn.classList.remove('loading');
+                }
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
