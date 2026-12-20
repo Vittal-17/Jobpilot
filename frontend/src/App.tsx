@@ -1,7 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SmoothScroll } from '@/components/motion/SmoothScroll';
 import { Layout } from '@/components/layout/Layout';
+import { useAuth } from '@/hooks/useAuth';
 import { Today } from '@/pages/Today';
 import { Login } from '@/pages/Login';
 import { Feed } from '@/pages/Feed';
@@ -22,6 +23,12 @@ const queryClient = new QueryClient({
   },
 });
 
+function PrivateRoutes() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <div role="status">Checking session…</div>;
+  return user ? <Outlet /> : <Navigate to="/signin" replace />;
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -32,11 +39,13 @@ export default function App() {
           <Route path="/" element={<Layout><Today /></Layout>} />
           <Route path="/jobs" element={<Layout><Feed /></Layout>} />
           <Route path="/jobs/:id" element={<Layout><JobDetail /></Layout>} />
-          <Route path="/saved" element={<Layout><Saved /></Layout>} />
-          <Route path="/applications" element={<Layout><Applications /></Layout>} />
-          <Route path="/search" element={<Layout><Search /></Layout>} />
           <Route path="/system" element={<Layout><System /></Layout>} />
-          <Route path="/settings" element={<Layout><Settings /></Layout>} />
+          <Route element={<PrivateRoutes />}>
+            <Route path="/saved" element={<Layout><Saved /></Layout>} />
+            <Route path="/applications" element={<Layout><Applications /></Layout>} />
+            <Route path="/search" element={<Layout><Search /></Layout>} />
+            <Route path="/settings" element={<Layout><Settings /></Layout>} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

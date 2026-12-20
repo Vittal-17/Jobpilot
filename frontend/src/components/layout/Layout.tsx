@@ -6,16 +6,17 @@ import { useState, useEffect, useRef } from 'react';
 const NAV = [
   { to: '/',            label: 'Today'       },
   { to: '/jobs',        label: 'Jobs'        },
-  { to: '/search',      label: 'Search'      },
-  { to: '/saved',       label: 'Saved'       },
-  { to: '/applications',label: 'Applied'     },
+  { to: '/search',      private: true, label: 'Search'      },
+  { to: '/saved',       private: true, label: 'Saved'       },
+  { to: '/applications',private: true, label: 'Applied'     },
   { to: '/system',      label: 'System'      },
-  { to: '/settings',    label: 'Settings'    },
+  { to: '/settings',    private: true, label: 'Settings'    },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const { user, isFetching, isError, logout, isLoggingOut } = useAuth();
+  const navigation = NAV.filter(item => !item.private || user);
   const isInitialLoading = isFetching && !isError && user === undefined;
   // Wordmark drifts toward the cursor; sits dead-centre (x/y = 0) at rest.
   const brandRef = useMagnetic<HTMLAnchorElement>(0.4, [isInitialLoading]);
@@ -84,7 +85,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Desktop Nav */}
         <nav className="mast-nav">
-          {NAV.map(({ to, label }) => (
+          {navigation.map(({ to, label }) => (
             <Link key={to} to={to} className={`mast-tab ${pathname === to ? 'mast-tab--on' : ''}`}>
               {label}
             </Link>
@@ -104,7 +105,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               {isLoggingOut ? 'Signing out…' : 'Sign out'}
             </button>
           ) : (
-            <Link to="/signin" className="mast-act mast-act--login">Sign in</Link>
+            <Link to="/signin" className="mast-act mast-act--login">Owner sign in</Link>
           )}
 
           <button
@@ -124,10 +125,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {isMenuOpen && (
         <div
           id="mobile-menu"
+          data-lenis-prevent
           ref={menuRef}
           className="mast-mobile-menu"
         >
-          {NAV.map(({ to, label }) => (
+          {navigation.map(({ to, label }) => (
             <Link key={to} to={to} className={`mast-mobile-tab ${pathname === to ? 'mast-mobile-tab--on' : ''}`}>
               {label}
             </Link>
@@ -143,7 +145,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {isLoggingOut ? 'Signing out…' : 'Sign out'}
               </button>
             ) : (
-              <Link to="/signin" className="mast-act">Sign in</Link>
+              <Link to="/signin" className="mast-act">Owner sign in</Link>
             )}
           </div>
         </div>

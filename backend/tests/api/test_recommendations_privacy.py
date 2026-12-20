@@ -63,3 +63,34 @@ def test_recommendations_only_return_the_authenticated_users_history(db_session)
     assert payload["total"] == 1
     assert [item["job"]["id"] for item in payload["items"]] == [owner_job.id]
     assert payload["items"][0]["job"]["title"] == "Owner job"
+
+
+def test_public_showcase_only_shares_single_operator_matches(db_session):
+    owner = User(email="operator@example.org", password_hash="secret", is_active=True)
+    job = JobModel(title="Junior developer", company="Example", source="test",
+                   source_job_id="showcase", discovered_at=datetime.now(timezone.utc))
+    db_session.add_all([owner, job])
+    db_session.flush()
+    reasons = [{"code": "ROLE_MATCH", "message": "Job title matches preferred roles"}]
+    db_session.add(RecommendationHistoryModel(
+        user_id=owner.id, job_id=job.id, score=82, reasons=reasons,
+    ))
+    db_session.commit()
+
+    app.dependency_overrides[get_db] = lambda: db_session
+    try:
+        client = TestClient(app)
+        response = client.get("/v1/recommendations/public")
+        assert response.status_code == 200
+        item, = response.json()["items"]
+        assert set(item) == {"job", "match", "recommended_at"}
+        assert item["match"] == {"job_id": job.id, "score": 82, "reasons": reasons}
+        assert client.get("/v1/recommendations").status_code == 401
+
+        db_session.add(User(email="other@example.org", password_hash="pw", is_active=True))
+        db_session.commit()
+        result = client.get(f"/v1/recommendations/public?user_id={owner.id}")
+        assert result.json()["items"] == []
+        assert result.json()["total"] == 0
+    finally:
+        app.dependency_overrides.clear()

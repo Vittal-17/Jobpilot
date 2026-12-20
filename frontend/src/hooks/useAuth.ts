@@ -31,6 +31,7 @@ export function useAuth() {
       await apiClient.post('/v1/auth/logout');
     },
     onSuccess: () => {
+      queryClient.clear();
       queryClient.setQueryData(['auth', 'me'], null);
       navigate('/signin');
     },

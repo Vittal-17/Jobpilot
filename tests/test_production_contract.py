@@ -538,3 +538,10 @@ def test_forward_auth_strips_websocket_headers():
         assert removal not in outside_fa, (
             f"'{removal}' must only appear inside forward_auth, not in downstream proxy"
         )
+
+
+def test_dots_route_survives_release():
+    with open("Caddyfile") as config:
+        lines = [line.strip() for line in config]
+    start = lines.index("dots.khyrondevs.com {")
+    assert "reverse_proxy 172.17.0.1:4310" in lines[start:lines.index("}", start)]

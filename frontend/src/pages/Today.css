@@ -1,0 +1,165 @@
+.briefing {
+  --gutter: clamp(24px, 5vw, 108px);
+  /* Keep the plane clear of the title on tall tablets. */
+  --sky-height: max(196px, min(28vw, clamp(218px, 29vh, 360px)));
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.flight-banner {
+  height: var(--sky-height);
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #e2eafa;
+}
+.flight-banner[data-sky="night"] {
+  background: #101934;
+  color: var(--cream);
+  --cobalt: #a5c4ff;
+  --mint: #5ce4b6;
+}
+.flight-banner[data-sky="night"] .flight-status span { color: #cad7f0; }
+.flight-banner[data-sky="night"] .flight-control { color: #101934; }
+.flight-banner[data-sky="night"] .flight-control:hover { background: #a5c4ff; }
+.flight-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  mask-image: linear-gradient(90deg, transparent 18%, black 47%);
+}
+.flight-heading { position: relative; margin-left: var(--gutter); }
+.log-label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--cobalt);
+  font: 700 13px/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.flight-heading h1 {
+  font-size: clamp(82px, min(9vw, 14vh), 166px);
+  font-weight: 850;
+  letter-spacing: -.07em;
+  line-height: 1;
+  margin: 4px 0 20px -0.045em;
+}
+.flight-heading h1 span { color: var(--cobalt); }
+.flight-status, .brief-meta, .brief-meta span, .brief-action, .brief-alt, .brief-feed h2 a {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.flight-status { font-weight: 700; font-size: 14px; }
+.flight-status span { color: #404963; font-weight: 450; }
+.flight-status i { width: 8px; height: 8px; background: var(--stone-dark); border-radius: 50%; }
+.flight-status .connected { background: var(--mint); }
+.flight-control {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  background: var(--cream);
+  color: var(--cobalt);
+  padding: 14px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.flight-control:hover { color: white; background: var(--ink); }
+.brief-columns {
+  display: grid;
+  grid-template-columns: 56% 44%;
+  min-height: max(480px, 100dvh - 52px - var(--sky-height));
+}
+.brief-feature, .brief-feed {
+  padding: 0 var(--gutter) 36px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.brief-feed {
+  border-left: 1px solid var(--stone);
+  contain: size;
+  padding: 0 clamp(24px,3vw,64px);
+  background: #f4efe6;
+  display: flex;
+  flex-direction: column;
+}
+.brief-columns h2 {
+  padding: 24px 0;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--stone);
+}
+.brief-columns time, .brief-feed h2 a {
+  font: 500 14px/1.3 var(--font-sans);
+  color: var(--ink-soft);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.brief-feed h2 a { font-weight: 650; }
+.brief-feature article { padding-top: clamp(20px, 2.6vh, 40px); }
+.brief-feature h3 {
+  font-size: clamp(34px, min(3.6vw, 6vh), 76px);
+  letter-spacing: -.046em;
+  line-height: 1.06;
+  font-weight: 790;
+  text-wrap: balance;
+}
+.brief-feature h3 a:hover, .brief-alt:hover, .brief-feed h2 a:hover { color: var(--cobalt); }
+.brief-company { display: block; color: var(--cobalt); font-size: clamp(20px,1.55vw,30px); margin: 18px 0 8px; }
+.brief-meta { flex-wrap: wrap; gap: 8px 22px; color: var(--ink-soft); font-size: 16px; }
+.brief-meta svg { flex-shrink: 0; }
+.brief-feature ul { margin-top: 20px; color: var(--ink-soft); line-height: 1.8; }
+.brief-feature li::before { content: '✓'; margin-right: 10px; color: var(--mint); }
+.brief-score { display: flex; align-items: center; gap: 10px; font: 600 15px var(--font-mono); margin-bottom: 18px; }
+.brief-score strong { font-size: 36px; color: var(--cobalt); }
+.brief-score span { width: 112px; height: 6px; background: var(--stone); }
+.brief-score i { display:block; height:100%; background: var(--cobalt); transform-origin: left; }
+.brief-feature article { margin-bottom: 20px; }
+.brief-action { background: var(--cobalt); color: white; width: fit-content; padding: 14px 24px; gap: 32px; margin-top: 28px; font-weight: 650; }
+.brief-action:hover { background: var(--ink); }
+.brief-alt { width: fit-content; font-size: 15px; font-weight: 600; }
+.brief-list { overflow-y: auto; scrollbar-width: thin; }
+.brief-row {
+  display: grid;
+  grid-template-columns: 42px 1fr 20px;
+  gap: 14px;
+  padding: 21px 8px 21px 0;
+  border-bottom: 1px solid var(--stone);
+}
+.brief-index { font: 600 21px/1.3 var(--font-mono); color: var(--cobalt); }
+.brief-row h3 { font-size: clamp(18px,1.3vw,24px); font-weight: 700; line-height: 1.24; letter-spacing: -.02em; }
+.brief-byline { display: flex; flex-wrap:wrap; gap: 3px 12px; align-items: baseline; margin-top: 5px; font-size: 15px; }
+.brief-row small { color: var(--ink-soft); font-size: 14px; }
+.brief-row svg { margin-top: 4px; }
+.brief-row:hover, .brief-row:focus-visible { color: var(--cobalt); background: var(--cream); }
+.briefing p { margin: 28px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .brief-row, .brief-feature article, .flight-heading { animation: arrive .5s ease-out backwards; }
+  .brief-score i { animation: fill-score .85s ease-out backwards; }
+  .brief-row svg, .brief-action svg { transition: transform .2s; }
+  .brief-row:hover svg { transform: translate(3px,-3px); }
+  .brief-action:hover svg { transform: translateX(6px); }
+  @keyframes arrive { from { transform: translateY(14px); opacity: 0; } }
+  @keyframes fill-score { from { transform: scaleX(0); } }
+}
+@media (max-width: 900px) {
+  .brief-columns { display: block; min-height: 0; }
+  .brief-feed { contain: none; border: 0; padding: 0 var(--gutter); }
+  .brief-list, .brief-feature, .brief-feed { overflow: visible; }
+  .flight-sky { mask-image: linear-gradient(90deg,transparent 26%,black 54%); }
+  .flight-status span { max-width: 190px; }
+  .flight-heading h1 { margin-bottom: 10px; }
+}
+@media (max-width: 620px) {
+  .flight-banner { height: 310px; align-items: start; padding-top: 22px; }
+  .flight-sky { top: auto; height: 155px; mask-image: none; }
+  .flight-heading h1 { font-size: 68px; margin-bottom: 10px; }
+  .flight-status, .brief-columns time, .brief-feed h2 a { font-size: 12px; }
+  .flight-status span { max-width: none; }
+  .log-label { font-size: 11px; gap: 8px; }
+  .brief-row { grid-template-columns: 30px 1fr 16px; gap: 9px; }
+  .brief-index { font-size: 17px; }
+  .brief-columns h2 { padding: 18px 0; }
+  .flight-control { right: 14px; bottom: 12px; }
+}

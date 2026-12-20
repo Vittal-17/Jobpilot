@@ -95,12 +95,12 @@ export function JobDetail() {
 
           {/* Actions */}
           <div className="jd-rise jd-actions" style={{ display: 'flex', borderBottom: '1px solid var(--stone)' }}>
-            <button onClick={handleSave} disabled={isSaving} style={{ flex: 1, padding: '16px 24px', fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', background: 'var(--sand)', border: 'none', borderRight: '1px solid var(--stone)', cursor: isSaving ? 'wait' : 'pointer', color: 'var(--ink)', transition: 'background 0.15s' }} onMouseOver={e => (e.currentTarget.style.background = '#E5DDD0')} onMouseOut={e => (e.currentTarget.style.background = 'var(--sand)')}>
+            {user && <button onClick={handleSave} disabled={isSaving} style={{ flex: 1, padding: '16px 24px', fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', background: 'var(--sand)', border: 'none', borderRight: '1px solid var(--stone)', cursor: isSaving ? 'wait' : 'pointer', color: 'var(--ink)', transition: 'background 0.15s' }} onMouseOver={e => (e.currentTarget.style.background = '#E5DDD0')} onMouseOut={e => (e.currentTarget.style.background = 'var(--sand)')}>
               {isSaving ? 'Saving…' : '+ Save signal'}
-            </button>
-            <button onClick={handleApply} disabled={isApplying} style={{ flex: 1, padding: '16px 24px', fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', background: 'var(--cobalt)', border: 'none', cursor: isApplying ? 'wait' : 'pointer', color: '#fff', transition: 'opacity 0.15s' }}>
+            </button>}
+            {user && <button onClick={handleApply} disabled={isApplying} style={{ flex: 1, padding: '16px 24px', fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', background: 'var(--cobalt)', border: 'none', cursor: isApplying ? 'wait' : 'pointer', color: '#fff', transition: 'opacity 0.15s' }}>
               {isApplying ? 'Marking…' : '✓ Mark applied'}
-            </button>
+            </button>}
             {job.url && (
               <a href={job.url} target="_blank" rel="noreferrer" style={{ flex: 1, padding: '16px 24px', fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', background: 'var(--sand)', color: 'var(--cobalt)', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', borderLeft: '1px solid var(--stone)' }}>
                 Open source ↗
