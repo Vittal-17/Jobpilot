@@ -16,18 +16,19 @@ const COLS = '96px minmax(0, 1fr) 200px 150px 120px 110px';
 export function Feed() {
   const [page, setPage] = useState(1);
   const size = 25;
-  const { data: recs, isLoading, isError } = useRecommendations(page, size);
+  const { data: recs, isLoading, isError, isOwner } = useRecommendations(page, size);
   const totalPages = Math.ceil((recs?.total ?? 0) / size);
   const items = recs?.items ?? [];
 
   const body = (() => {
     if (isLoading) {
-      return <PageState eyebrow="All signals" title="Loading the stream…" body="Recommendations scored against your active vectors are being retrieved from the engine." />;
+      return <PageState eyebrow="All signals" title="Loading the stream…" body="Fetching jobs…" />;
     }
     if (isError) {
-      return <PageState tone="error" eyebrow="All signals" title="The stream is unreachable." body="The recommendation engine did not respond. Surfaced roles will reappear here the moment contact is restored." action={{ to: '/system', label: 'Inspect system state' }} />;
+      return <PageState tone="error" eyebrow="All signals" title="The stream is unreachable." body="Could not load jobs. Please try again." action={{ to: '/system', label: 'Inspect system state' }} />;
     }
     if (items.length === 0) {
+      if (!isOwner) return <PageState eyebrow="Recent jobs" title="No jobs yet." body="New openings will appear here." />;
       return <PageState eyebrow="All signals" title="Nothing has surfaced yet." body="No roles have cleared the match threshold. Discovery, normalization and enrichment keep running — the archive fills as signals qualify." action={{ to: '/search', label: 'Tune the search vectors' }} />;
     }
     return (
@@ -92,7 +93,7 @@ export function Feed() {
         index="02"
         kicker="The Stream"
         title={<>Every signal, <em>ranked<Mark variant="swoop" /></em>.</>}
-        deck="The full archive of roles the engine has surfaced, each scored against your active vectors — strongest match first."
+        deck="JobPilot’s automated search for entry-level roles. Each score reflects how closely a job matches the operator’s preferences."
         aside={<><span className="u">Surfaced</span><span>{recs ? recs.total.toLocaleString() : '…'}</span></>}
         reveal="clip"
       />

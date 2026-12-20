@@ -26,6 +26,7 @@ export function Login() {
     setLoading(true);
     try {
       const { data: user } = await apiClient.post('/v1/auth/login', { email, password });
+      queryClient.clear();
       queryClient.setQueryData(['auth', 'me'], user);
       navigate('/');
     } catch (err) {

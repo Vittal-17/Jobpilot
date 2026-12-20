@@ -18,6 +18,27 @@ def list_recommendations(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    return _history(db, current_user.id, page, size, include_delivery=True)
+
+
+@router.get(
+    "/public",
+    response_model=PaginatedRecommendedJobResponse,
+    response_model_exclude={"items": {"__all__": {"delivery_status"}}},
+)
+def public_recommendations(
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """Show the single operator's matches without accepting a visitor-supplied user ID."""
+    owners = db.scalars(select(User.id).where(User.is_active.is_(True)).limit(2)).all()
+    if len(owners) != 1:
+        return PaginatedRecommendedJobResponse(items=[], total=0, page=page, size=size)
+    return _history(db, owners[0], page, size, include_delivery=False)
+
+
+def _history(db: Session, owner_id: int, page: int, size: int, *, include_delivery: bool):
     offset = (page - 1) * size
 
     base_query = (
@@ -26,14 +47,14 @@ def list_recommendations(
         .join(User, RecommendationHistoryModel.user_id == User.id)
         .where(
             User.is_active.is_(True),
-            RecommendationHistoryModel.user_id == current_user.id,
+            RecommendationHistoryModel.user_id == owner_id,
         )
     )
 
     total = db.scalar(select(func.count()).select_from(base_query.subquery())) or 0
 
     results = db.execute(
-        base_query.order_by(RecommendationHistoryModel.recommended_at.desc())
+        base_query.order_by(RecommendationHistoryModel.recommended_at.desc(), JobModel.id.desc())
         .offset(offset).limit(size)
     ).all()
 
@@ -51,7 +72,7 @@ def list_recommendations(
             job=job,
             match=match_res,
             recommended_at=rec.recommended_at,
-            delivery_status=delivery_status
+            delivery_status=delivery_status if include_delivery else None
         ))
 
     return PaginatedRecommendedJobResponse(
