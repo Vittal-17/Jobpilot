@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func
 
+from app.core.config import settings
 from app.db.database import get_db
 from app.api.deps import get_current_user
 from app.db.models.job import JobModel
@@ -31,11 +32,8 @@ def public_recommendations(
     size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    """Show the single operator's matches without accepting a visitor-supplied user ID."""
-    owners = db.scalars(select(User.id).where(User.is_active.is_(True)).limit(2)).all()
-    if len(owners) != 1:
-        return PaginatedRecommendedJobResponse(items=[], total=0, page=page, size=size)
-    return _history(db, owners[0], page, size, include_delivery=False)
+    """Publish only the configured operator's matches, regardless of other accounts."""
+    return _history(db, settings.public_feed_owner_id, page, size, include_delivery=False)
 
 
 def _history(db: Session, owner_id: int, page: int, size: int, *, include_delivery: bool):

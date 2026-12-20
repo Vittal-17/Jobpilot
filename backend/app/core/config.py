@@ -30,6 +30,8 @@ class Settings(BaseSettings):
 
     environment: str = "development"
 
+    # scripts/bootstrap.py reserves ID 1 for the JobPilot operator.
+    public_feed_owner_id: int = 1
     api_secret_key: str
     cycle_budget: int = 20
     firecrawl_api_key: str | None = None

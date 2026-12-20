@@ -131,6 +131,7 @@ services:
     image: ghcr.io/vittal-17/jobpilot-fastapi:${APP_COMMIT_SHA:?APP_COMMIT_SHA must be set to an exact Git SHA}
     restart: unless-stopped
     environment:
+      - PUBLIC_FEED_OWNER_ID=${PUBLIC_FEED_OWNER_ID:-1}
       - ENVIRONMENT=production
       - POSTGRES_HOST=db
       - POSTGRES_PORT=5432
