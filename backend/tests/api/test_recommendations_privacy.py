@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.db.database import get_db
 from app.db.models.job import JobModel
 from app.db.models.recommendation_history import RecommendationHistoryModel
@@ -65,8 +66,9 @@ def test_recommendations_only_return_the_authenticated_users_history(db_session)
     assert payload["items"][0]["job"]["title"] == "Owner job"
 
 
-def test_public_showcase_only_shares_single_operator_matches(db_session):
-    owner = User(email="operator@example.org", password_hash="secret", is_active=True)
+def test_public_showcase_only_shares_single_operator_matches(db_session, monkeypatch):
+    monkeypatch.setattr(settings, "public_feed_owner_id", 1)
+    owner = User(id=1, email="operator@example.org", password_hash="secret", is_active=True)
     job = JobModel(title="Junior developer", company="Example", source="test",
                    source_job_id="showcase", discovered_at=datetime.now(timezone.utc))
     db_session.add_all([owner, job])
@@ -87,10 +89,31 @@ def test_public_showcase_only_shares_single_operator_matches(db_session):
         assert item["match"] == {"job_id": job.id, "score": 82, "reasons": reasons}
         assert client.get("/v1/recommendations").status_code == 401
 
-        db_session.add(User(email="other@example.org", password_hash="pw", is_active=True))
+        other = User(id=2, email="other@example.org", password_hash="pw", is_active=True)
+        db_session.add(other)
+        db_session.flush()
+        db_session.add(RecommendationHistoryModel(
+            user_id=other.id, job_id=job.id, score=14, reasons=[],
+        ))
         db_session.commit()
-        result = client.get(f"/v1/recommendations/public?user_id={owner.id}")
-        assert result.json()["items"] == []
-        assert result.json()["total"] == 0
+
+        # Extra active accounts must neither suppress nor change the public feed.
+        public = client.get("/v1/recommendations/public")
+        assert public.json() == response.json()
+        assert client.get(f"/v1/recommendations/public?user_id={other.id}").json() == response.json()
+
+        app.dependency_overrides[get_current_user] = lambda: owner
+        private = client.get("/v1/recommendations").json()
+        assert private["items"][0]["match"] == item["match"]
+        assert private["total"] == public.json()["total"] == 1
+
+        monkeypatch.setattr(settings, "public_feed_owner_id", other.id)
+        selected = client.get("/v1/recommendations/public").json()
+        assert selected["items"][0]["match"]["score"] == 14
+
+        monkeypatch.setattr(settings, "public_feed_owner_id", owner.id)
+        owner.is_active = False
+        db_session.commit()
+        assert client.get("/v1/recommendations/public").json()["total"] == 0
     finally:
         app.dependency_overrides.clear()
